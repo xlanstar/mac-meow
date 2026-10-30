@@ -49,9 +49,10 @@ struct MenuBarContent: View {
                 .keyboardShortcut("r")
                 .disabled(!state.canStart)
         }
-        Button("全部關閉…") { Task { await launch.stopAll() } }
+        // 登入器與遊戲都沒在執行時沒有東西可關閉
+        Button("全部關閉") { Task { await launch.stopAll() } }
             .keyboardShortcut(".")
-            .disabled(state.busy)
+            .disabled(!state.showsStop)
         // 需要使用者處理的設定；「開始遊戲」也會依序引導
         ForEach(Array(state.setupActions.enumerated()), id: \.offset) { _, action in
             Button(action.title) { launch.perform(action) }

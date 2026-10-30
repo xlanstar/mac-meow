@@ -6,6 +6,7 @@ List each change under `## Unreleased` as it lands.
 ## Unreleased
 
 - 選單列圖示固定為貓掌，不再隨狀態變成沙漏、遊戲手把等圖示
+- 選單的「全部關閉…」改為「全部關閉」，遊戲與登入器都還沒啟動時無法按下
 
 ## 0.6.0 — 2026-10-18
 

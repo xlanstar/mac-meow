@@ -27,7 +27,7 @@ const MENU = [
   "-",
   { text: "顯示登入器", key: "⌘L" },
   { text: "重新啟動" },
-  { text: "全部關閉…", key: "⌘." },
+  { text: "全部關閉", key: "⌘." },
   "-",
   { text: "環境檢查", submenu: "checklist" },
   { text: "遊戲設定", submenu: "settings" },
