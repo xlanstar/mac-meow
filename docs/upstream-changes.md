@@ -2,6 +2,10 @@
 
 私服、Cyder、Homebrew、macOS 或本 repo 的識別資訊改變時，需要同步修改的地方。
 
+- 私服更新遊戲版本（`MapleStory.exe` 的檔案版本，例如 v283.2 為 `6.283.2.0`）：
+  - 更新後以 `play.sh` 啟動並進入遊戲確認，再更新 `README.md` 系統需求中測試過的遊戲版本。
+  - 更新後第一次啟動會碰到 Cyder 重新擷取圖示（[fixes.md #18](fixes.md#18-遊戲更新後第一次開始遊戲認證器沒有啟動)），`play.sh` 會重試；確認時不要把第一次的失敗當成相容性問題。
+  - [fixes.md #9](fixes.md#9-人多的地方很卡themida-vm--rosetta-smc未解) 的位址只適用量測時的版本，重新量測時要重新找。
 - 私服更換連線位址：更新 `scripts/lib/common.sh` 的 `HOSTSHIELD_IPS`／`GAME_ALIAS_IP`；使用者需重新執行 `setup-loopback.sh install`。
 - Cyder engine 的 CrossOver 基底改變：`patch-cyder-dlls.sh` 會拒絕套用（使用者看到的是 [known-issues.md #6](known-issues.md#6-cyder-更新後無法啟動)）。以新基底重建 DLL（[wine-patches.md](wine-patches.md)），並更新 `tools/dev/build-wine-dlls.sh` 的 `CX_VER`、`CX_SHA256`，`patch-cyder-dlls.sh` 的 `REQUIRED_BASE`，以及 `patches/SOURCES.md`、`patches/bin/SHA256SUMS`。
 - Cyder engine 的 `winemac.so` 改變（任何 engine 更新都可能；修補不套用時的行為見 [scripts.md](scripts.md#patch-cyder-winemacsh)）：以 `otool -tV` 找出新版 `transformProcessToForeground:` 的對應指令，重新計算 `KNOWN_SHA256`、偏移與 RIP 相對位移（[fixes.md #10](fixes.md#10-dock-上有兩個楓之谷圖示隱藏登入器會讓遊戲斷線實驗性)）。

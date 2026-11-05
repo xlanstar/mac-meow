@@ -52,6 +52,7 @@
 
 - 證據：
   - LLDB 取樣：遊戲世界中主執行緒 78% 時間在 `.themida`（Themida 虛擬機）。
+  - 以下位址是 v283.2 之前的 `MapleStory.exe`（2026-10 量測），每次遊戲更新都可能改變。
   - VM 每次進出寫入鎖變數 `0x14aa316a4`（watchpoint 確認寫入指令 `0x14ae588a6` 等），它與 VM handler 跳躍表程式碼（`0x14aa31cae`…）同在 4 KB 頁 `0x14aa31000`。
   - 熱鬧城鎮（頻道 1）對比人少地方：VM 鎖切換 23,000 對 7,500 次/秒；page fault 75,000 對 13,700 次/秒；主執行緒 CPU 約 100% 對 32%；Rosetta exceptionserver CPU 21.5% 對 4.3%。
   - `experiments/smc-same-page`：程式碼與頻繁寫入的變數同頁時慢約 11,500 倍。
@@ -183,7 +184,7 @@
 
 ## 18. 遊戲更新後第一次「開始遊戲」，認證器沒有啟動
 
-- 症狀：更新遊戲（`MapleStory.exe`、登入器換新）後按「開始遊戲」，等 60 秒後顯示「60 秒內沒看到全部通道監聽」；沒有任何 Wine 程式，再按一次可能又失敗，過一陣子才正常。
+- 症狀：更新遊戲（`MapleStory.exe`、登入器換新；發現時是更新到 v283.2，`MapleStory.exe` 檔案版本 `6.283.2.0`）後按「開始遊戲」，等 60 秒後顯示「60 秒內沒看到全部通道監聽」；沒有任何 Wine 程式，再按一次可能又失敗，過一陣子才正常。
 - 根因：
   1. Cyder 0.13.2 的遊戲庫（`game-library.json`）有 `MapleStory.exe` 與登入器。庫中的 exe 改變後（或圖示快取 `game-icons/<profile>.png` 不存在時），Cyder 下一次開啟任何 exe 時會以 `ogom-scripts/cyder-extract-exe-icon.sh` 重新擷取圖示，與啟動 `認證器.exe` 同時進行。
   2. 這個腳本在 shared bottle 執行 `winepath`、`cscript`、`winemenubuilder`，只設定 `WINEPREFIX`、`WINESERVER`、`WINEDEBUG`，沒有 Cyder 的同步機制（`WINEMSYNC`）。它通常比 `cyder_launcher.sh` 先啟動 wineserver，於是 wineserver 不使用 MSync。

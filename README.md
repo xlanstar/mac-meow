@@ -20,7 +20,7 @@
 
 - Apple Silicon Mac，macOS 13 以上；需安裝 Rosetta 2（第一次執行 x86 程式時系統會提示）
 - [Cyder](https://github.com/dspp779/CyderBits/releases)（已在 0.13.2、engine `CX26.3.0-W11-Cyder012` 測試）
-- 楓之谷遊戲資料夾：依 [官方文件](https://meowms.net/guide.php) 準備
+- 楓之谷遊戲資料夾：依 [官方文件](https://meowms.net/guide.php) 準備（已在遊戲版本 v283.2 測試）
 
 ## 安裝
 
