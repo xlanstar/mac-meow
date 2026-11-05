@@ -55,3 +55,13 @@
 - 暫時解法：回報 issue，或等待本專案更新。
 - 原因：每次按「開始遊戲」時，`play.sh` 都會檢查並套用修補。預先建置的 DLL 只能用在建置時的 CrossOver 版本上，新版 Cyder 的 CrossOver 版本只要不同，`patch-cyder-dlls.sh` 就會拒絕套用。要更新哪些地方見 [upstream-changes.md](upstream-changes.md)。
 - 狀態：每次 Cyder 換新的 CrossOver 版本時都要重建 DLL。
+
+## 7. 貓貓谷遊戲準備助手在 Cyder 打不開，在 CrossOver 選資料夾時出現「不可使用連結或接合點」
+
+- 症狀：私服提供的更新工具 `貓貓谷遊戲準備助手.exe` 用 Cyder 開啟時沒有任何畫面就結束。用 CrossOver 可以開啟，但選擇 `Z:\Users\…\MapleStory` 時出現「請使用實際資料夾，不可使用連結或接合點：Z:\」。
+- 暫時解法：用 CrossOver 開啟，選資料夾時改從 `Y:` 磁碟選。CrossOver 的 `Y:` 就是你的家目錄，例如遊戲在 `~/Games/MapleStory` 就選 `Y:\Games\MapleStory`。更新前先關閉遊戲與登入器。
+- 原因：
+  - 這個工具是 .NET 程式，在 Wine 上要靠 Wine Mono 才能執行。CrossOver 內建 Wine Mono，Cyder 沒有。
+  - 「連結」和「接合點」是 Windows 上會把資料夾導向其他位置的特殊資料夾。工具為了避免把檔案寫到別的地方，會檢查遊戲資料夾和它上面每一層，只要有一層是這種資料夾就拒絕。`Z:` 是 Mac 的根目錄 `/`，Wine 把它當成和接合點同一類，所以 `Z:` 下的路徑都會被拒；`Y:` 沒有這個問題。
+  - 技術細節見 [fixes.md](fixes.md#17-貓貓谷遊戲準備助手在-cyder-打不開不接受-z-磁碟的路徑未解) 第 17 節。
+- 狀態：未修正。用 `Y:` 的暫時解法只確認過資料夾檢查會通過，還沒有實際完成一次更新。

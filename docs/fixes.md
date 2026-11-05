@@ -155,6 +155,32 @@
 - 根因：Wine 以 `OPT_GENERIC_DITHER` 建置 libmpg123，`l3codeca.acm` 每開一個 ACM 串流就 `mpg123_new`，每個 handle 都重新配置 256 KB 並以 8 階 IIR 濾波產生 65,536 筆雜訊表。遊戲每個音效都開一個串流。
 - 修補：`patches/mpg123-shared-dither.patch`：雜訊表只由固定種子決定，所有 handle 共用一份（第一次產生，以 atomic compare-and-swap 發布，handle 結束時不釋放）。以同一份 libmpg123 原始碼建置的 x86_64 程式在 Rosetta 下量測：`mpg123_new` + `mpg123_delete` 0.596 → 0.002 ms；以 feed 方式（同 `l3codeca.acm`）解碼同一個 MP3 兩次，輸出 PCM 逐位元組相同。
 
+## 17. 貓貓谷遊戲準備助手在 Cyder 打不開、不接受 Z 磁碟的路徑（未解）
+
+使用者看到的症狀與暫時解法見 [known-issues.md](known-issues.md#7-貓貓谷遊戲準備助手在-cyder-打不開在-crossover-選資料夾時出現不可使用連結或接合點)。
+
+私服提供的懶人更新工具 `貓貓谷遊戲準備助手.exe`（組件名稱 `MeowPlayerGuide`）是 .NET Framework 4.0 的 WinForms 程式（PE32+ x86-64）。以下以反編譯（ilspycmd）讀程式邏輯，未修改該檔案。
+
+- 症狀：
+  - Cyder：沒有任何畫面，約 2 秒後結束；Cyder 只記錄「Wine 啟動後在顯示遊戲視窗前結束」。
+  - CrossOver：可以開啟，但選擇 `Z:\…\MapleStory` 時出現「請使用實際資料夾，不可使用連結或接合點：Z:\」。
+- 根因一（Cyder 打不開）：shared bottle 沒有 Wine Mono。Cyder 的 engine 沒有內建 Mono（`share/wine/` 下沒有 `mono/`），bottle 內也沒有 `windows/mono`；Cyder 附有 `ogom-scripts/install-wine-mono.sh`（固定 10.4.1），但建立 bottle 時以 `WINEDLLOVERRIDES=mscoree,mshtml=` 跳過，之後也不會自動安裝。Cyder 以 `WINEDEBUG=-all` 啟動，所以錯誤不會顯示。CrossOver 內建 `share/wine/mono/wine-mono-10.4.1`，所以可以開。
+- 根因二（`Z:\` 被拒）：
+  1. `GuideCore.RejectLinks` 從選擇的資料夾逐層往上到磁碟根目錄（含根目錄本身），任一層 `File.GetAttributes` 帶 `FileAttributes.ReparsePoint` 就丟出這個錯誤；目的是不讓更新寫到符號連結（`mklink /D`）或接合點（`mklink /J`）導向的其他位置。`NormalizeRoot` 另外拒絕 UNC 路徑與磁碟根目錄本身。
+  2. Wine 把 Unix 的掛載點回報成 reparse point，類型是 `IO_REPARSE_TAG_MOUNT_POINT`（`0xA0000003`），與 Windows 接合點相同；符號連結則是 `0xA000001D`。`Z:` 對應 macOS 的 `/`（唯讀的系統卷宗，是掛載點），所以 `Z:\` 帶有 reparse 屬性，`Z:` 下的任何資料夾都會被拒。Windows 上的 `C:\` 沒有這個屬性。
+  3. `dosdevices` 的磁碟代號本身是符號連結，但 Wine 不會因此標記根目錄：`C:\`（`../drive_c`）沒有被標記，只有目標是掛載點時才會。
+- 證據：以 `GetFileAttributesW` 的小程式在 Cyder（`CX26.3.0-W11-Cyder012`）與 CrossOver 26.3.0 的 bottle 實測，兩者結果相同：
+  - `Z:\`：`0x410`（DIRECTORY | REPARSE_POINT）。
+  - `Z:\Users\…\Games\MapleStory`、`C:\`：`0x10`。
+  - `Z:\tmp`（`/tmp` 是符號連結）：reparse，類型 `0xA000001D`；`Z:\Volumes\<外接磁碟>` 與該磁碟的代號根目錄：reparse，類型 `0xA0000003`。
+  - CrossOver 的 `Y:`（bottle 預設對應家目錄）：`Y:\`、`Y:\Games\MapleStory` 都是 `0x10`。
+  - Cyder 以 `WINEDEBUG=err+all,warn+mscoree` 執行：`err:mscoree:CLRRuntimeInfo_GetRuntimeHost Wine Mono is not installed`。
+- 相關：`LauncherProcessGuard` 關閉登入器前也以同樣方式檢查登入器程序的執行檔路徑；登入器從 `Z:` 路徑執行時，推定會顯示「無法確認連結路徑中的程序，請手動關閉登入器」（讀程式碼的結論，未實測）。
+- 可能的修正（都是 repo 以外的狀態，實作時依 `AGENTS.md` Hard rule 3 處理並列入 [external-state.md](external-state.md#清單)）：
+  - 以 Cyder 的 `install-wine-mono.sh` 把 Wine Mono 10.4.1 裝進 shared bottle（還原：Wine 的 `uninstaller` 移除）。
+  - 在 shared bottle 的 `dosdevices` 加一個指向家目錄（或遊戲資料夾上層）的磁碟代號，例如 `y:`。不能直接指向遊戲資料夾，因為工具不接受磁碟根目錄。Cyder 是否會重建 `dosdevices` 尚未確認。
+- 狀態：未修正；CrossOver 改選 `Y:` 只驗證過資料夾的屬性檢查會通過，尚未實際完成一次更新。
+
 ## 其他觀察
 
 - 官方 `Patcher.exe` 曾被觸發一次，把 `MapleStory.exe` 換成官方 6.282.5.0，伺服器回報「不正確的版本」。觸發者未查明，之後未再發生。
