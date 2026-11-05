@@ -98,7 +98,9 @@
 
 ## 12. 更換遊戲字型（Wine 端無效，未採用）
 
+- 症狀：遊戲文字的字體殘缺。
 - 目標：不修改遊戲檔，從 Wine 端把遊戲文字換成其他字型（例如微軟正黑體）。
+- 狀態：遊戲更新到 v283.2（`MapleStory.exe` 檔案版本 `6.283.2.0`）後，字體殘缺已修正；這是遊戲端的變更，本專案沒有因此做任何修改，也不再需要更換字型。以下是之前的嘗試紀錄。
 - 已試，遊戲文字都沒有變：
   - Wine 的 `HKCU\Software\Wine\Fonts\Replacements` 把細明體、新細明體、MingLiU、PMingLiU 與韓服 UI 沿用的 Dotum／돋움／Gulim／굴림 對應到新字型。Wine 只在要求的字型不存在時才套用替換（`win32u/font.c` 的 `add_family_replacement`），使用者裝了 `mingliu.ttc` 時無效。
   - `HKLM\…\FontSubstitutes` 寫入相同名稱。Wine 11 的 `find_matching_face_by_name` 也是先找原名稱，找不到才用替代名稱，結果同上。
