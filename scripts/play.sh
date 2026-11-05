@@ -13,6 +13,8 @@ set -euo pipefail
 # shellcheck source=lib/common.sh
 source "$(cd "$(dirname "$0")" && pwd)/lib/common.sh"
 
+LAUNCH_ATTEMPTS=3 # 認證器 沒有啟動時最多啟動幾次（cmd_start 步驟 7）
+
 SHIELD_RE="^($(
   IFS='|'
   echo "${HOSTSHIELD_IPS[*]}" | /usr/bin/sed 's/\./\\./g'
@@ -29,8 +31,24 @@ listeners() {
   /usr/sbin/lsof -nP -iTCP -sTCP:LISTEN 2>/dev/null | /usr/bin/awk '{print $9}' \
     | /usr/bin/grep -E "$SHIELD_RE" | /usr/bin/cut -d: -f1 | /usr/bin/sort | /usr/bin/uniq -c || true
 }
-# shellcheck disable=SC2329  # 由 wait_until 呼叫
 tunnels_up() { [[ "$(listeners | /usr/bin/wc -l | /usr/bin/tr -d ' ')" -eq ${#HOSTSHIELD_IPS[@]} ]]; }
+
+# wait_tunnels <秒數>：等 HostShield 通道建立（回傳 0）。shared bottle 的 Wine 出現過、之後連續 3 次檢查
+# 都沒有在執行，表示這次 認證器 沒有啟動（回傳 2，見 docs/fixes.md #18）；逾時回傳 1。
+# 「連續 3 次」容許 Cyder 準備 bottle 時 wineserver 短暫重啟；Wine 從未出現（例如 Cyder 還在下載 engine）只會逾時。
+wait_tunnels() {
+  local end=$((SECONDS + $1)) seen=0 gone=0
+  while :; do
+    tunnels_up && return 0
+    if wine_running; then
+      seen=1 gone=0
+    elif ((seen)) && ((++gone >= 3)); then
+      return 2
+    fi
+    ((SECONDS < end)) || return 1
+    sleep 1
+  done
+}
 
 show_status() {
   echo "== 迴路位址"
@@ -97,7 +115,7 @@ cmd_stop() {
 }
 
 cmd_start() {
-  local cyder cyder_scripts f
+  local cyder cyder_scripts f attempt=1 rc
 
   # 1. 前置條件
   progress check "檢查環境 ..."
@@ -171,15 +189,30 @@ cmd_start() {
   run_script quarantine.sh apply || echo "注意：無法移除遊戲資料夾的下載隔離標記"
 
   # 7. 照官方教學：從「認證器」啟動，等待 HostShield 通道
+  #    認證器 一啟動就結束、Wine 也跟著結束時，等 Wine 完全結束後重新啟動（docs/fixes.md #18：遊戲更新後
+  #    Cyder 同時擷取遊戲圖示，以不同同步機制搶先啟動 wineserver），最多 LAUNCH_ATTEMPTS 次。
   progress launch "啟動 認證器.exe ..."
-  # -n：Cyder 已在執行時也另開新的實例來開啟 認證器.exe。
-  /usr/bin/open -n -a "$cyder" "$GAME_DIR/認證器.exe"
-  progress tunnels "等待 HostShield 通道建立（最多 60 秒）..."
-  if wait_until 60 tunnels_up; then
-    echo "通道已建立："
+  while :; do
+    # -n：Cyder 已在執行時也另開新的實例來開啟 認證器.exe。
+    /usr/bin/open -n -a "$cyder" "$GAME_DIR/認證器.exe"
+    progress tunnels "等待 HostShield 通道建立（最多 60 秒）..."
+    rc=0
+    wait_tunnels 60 || rc=$?
+    if ((rc == 0)); then
+      echo "通道已建立："
+      show_status
+      start_watcher
+      return 0
+    fi
+    ((rc == 2 && attempt < LAUNCH_ATTEMPTS)) || break
+    attempt=$((attempt + 1))
+    run_script session.sh cleanup >/dev/null 2>&1 || true
+    progress launch "認證器.exe 沒有啟動，重新啟動（第 ${attempt} 次）..."
+  done
+  if ((rc == 2)); then
+    echo "認證器.exe 啟動後立刻結束（已試 ${attempt} 次），請再按一次開始遊戲；仍然失敗請回報問題" >&2
     show_status
-    start_watcher
-    return 0
+    return 1
   fi
   echo "60 秒內沒看到全部通道監聽，請執行 bash scripts/play.sh status 檢查" >&2
   show_status

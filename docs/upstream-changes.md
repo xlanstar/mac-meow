@@ -17,6 +17,7 @@
   - 可用條件（`cyder_d3dmetal_launch_allowed`、`cyder_dxmt_launch_allowed`、`cyder_dxvk_launch_allowed`、`cyder_preferred_gptk_root`、`cyder_gptk_root_is_valid`）或 `settings.json` 的 `graphicsBackend`／`graphicsHud`／`dxvkFrameRate` 值：同步 `common.sh` 的 `graphic_backend_available`、`gptk_complete` 與 `cyder-settings.sh`。
   - profile id 算法（`cyder-profile.sh` 的 `cyder_profile_id_for_path`）、`perProfile.<id>.environment` 格式或允許的環境變數（`cyder_game_environment_key_is_allowed`）：同步 `common.sh` 的 `cyder_profile_id` 與 `cyder-settings.sh`。
   - GPTK 改掉 `D3DM_MAX_FPS` 時，D3DMetal 的 FPS 上限會失效。
+- Cyder 的圖示擷取（`cyder-extract-exe-icon.sh`）開始帶上同步機制，或不再與啟動同時進行：`play.sh` 的重試（[fixes.md #18](fixes.md#18-遊戲更新後第一次開始遊戲認證器沒有啟動)）就不再需要；確認後可移除 `wait_tunnels` 的失敗判定與 `LAUNCH_ATTEMPTS`。
 - 卡頓分析（`just stack hitch`，見 [debugging.md](debugging.md#卡頓fps-drop)）依賴的外部格式：
   - macOS 改變 Metal HUD 效能報告的觸發方式（Darwin notification `com.apple.metal.hud.notify.PerformanceReport-<秒數>s`）或檔名、位置：更新 `stack.sh` 的 `hud_report`、`new_report`。
   - 報告格式（HTML 內的 `frameintervals` JSON）、開始收集前的倒數或呈現相關的函式名稱改變：更新 `hitchprof.py` 的 `parse_report`、`FALLBACK_OFFSET_MS`、`PRESENT_MARKERS`，以及 `stack.sh` 的取樣長度。

@@ -181,6 +181,22 @@
   - 在 shared bottle 的 `dosdevices` 加一個指向家目錄（或遊戲資料夾上層）的磁碟代號，例如 `y:`。不能直接指向遊戲資料夾，因為工具不接受磁碟根目錄。Cyder 是否會重建 `dosdevices` 尚未確認。
 - 狀態：未修正；CrossOver 改選 `Y:` 只驗證過資料夾的屬性檢查會通過，尚未實際完成一次更新。
 
+## 18. 遊戲更新後第一次「開始遊戲」，認證器沒有啟動
+
+- 症狀：更新遊戲（`MapleStory.exe`、登入器換新）後按「開始遊戲」，等 60 秒後顯示「60 秒內沒看到全部通道監聽」；沒有任何 Wine 程式，再按一次可能又失敗，過一陣子才正常。
+- 根因：
+  1. Cyder 0.13.2 的遊戲庫（`game-library.json`）有 `MapleStory.exe` 與登入器。庫中的 exe 改變後（或圖示快取 `game-icons/<profile>.png` 不存在時），Cyder 下一次開啟任何 exe 時會以 `ogom-scripts/cyder-extract-exe-icon.sh` 重新擷取圖示，與啟動 `認證器.exe` 同時進行。
+  2. 這個腳本在 shared bottle 執行 `winepath`、`cscript`、`winemenubuilder`，只設定 `WINEPREFIX`、`WINESERVER`、`WINEDEBUG`，沒有 Cyder 的同步機制（`WINEMSYNC`）。它通常比 `cyder_launcher.sh` 先啟動 wineserver，於是 wineserver 不使用 MSync。
+  3. `cyder_launcher.sh` 以 `WINEMSYNC=1` 啟動 `認證器.exe`，連上同步機制不同的 wineserver 後 Wine client 立刻以狀態 1 結束（`WINEDEBUG=-all` 下沒有任何訊息）。Cyder 視為「在顯示視窗前結束」，擷取完成後 wineserver 也結束。
+  4. Cyder 結束時若圖示還沒擷取完（同時擷取兩個時），下一次啟動會再擷取一次，所以可能連續失敗。
+- 證據：
+  - 失敗的那幾次啟動，Cyder 的 session 記錄都有 `game-icon extract-start`、`launch-requests/*.lifecycle` 為 `exit_status=1`、`last-wine-launch.log` 有 `Deferred graphics DLL migration: prefix is in use`（啟動前 bottle 已有 wineserver）；成功的啟動都沒有擷取圖示。圖示檔的修改時間就是失敗那次啟動的時間。
+  - 重現：刪除登入器的圖示快取後以 `open -n -a Cyder 認證器.exe` 啟動，結果相同（`exit_status=1`、`prefix is in use`、`outcome=terminated`），Cyder 重新產生的圖示與原本的逐位元組相同。
+  - 先以不帶 `WINEMSYNC` 的 `wineserver -p` 啟動，再以 `WINEMSYNC=1` 執行 `winepath`：沒有輸出，結束狀態 1。
+  - 不經 Cyder 直接以 Wine 執行 `認證器.exe`，或圖示已是最新時經 Cyder 啟動，都正常建立 4 條通道並開啟登入器。
+- 修補：`play.sh` 啟動後若 shared bottle 的 Wine 出現過又結束、通道沒有建立，就判定這次沒有啟動，重新開啟 `認證器.exe`（次數與判定見 `play.sh` 的 `LAUNCH_ATTEMPTS`、`wait_tunnels`）。重試時圖示已擷取完成，Cyder 不會再搶先啟動 wineserver。不修改 Cyder 的圖示快取與腳本。
+- 驗證：刪除圖示快取後執行 `play.sh`：第一次失敗、約 13 秒後偵測到並重試，第二次建立 4 條通道並開啟登入器，全程約 20 秒。
+
 ## 其他觀察
 
 - 官方 `Patcher.exe` 曾被觸發一次，把 `MapleStory.exe` 換成官方 6.282.5.0，伺服器回報「不正確的版本」。觸發者未查明，之後未再發生。
