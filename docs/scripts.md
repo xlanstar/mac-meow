@@ -23,7 +23,8 @@ engine 執行檔位元組修補的共用流程（`patch-cyder-loopback.sh`、`pa
 
 入口：檢查環境、套用需要的修補與設定，再照官方流程從 `認證器.exe` 啟動（步驟見 `cmd_start` 的編號註解）。
 
-- 認證器沒有啟動（Wine 出現過又結束、通道沒有建立）時會重新開啟 `認證器.exe`，原因見 [fixes.md #18](fixes.md#18-遊戲更新後第一次開始遊戲認證器沒有啟動)。
+- 認證器沒有啟動（Wine 出現過又結束，或 Wine 還沒出現 Cyder 就結束）時會重新開啟 `認證器.exe`，原因見 [fixes.md #18](fixes.md#18-遊戲更新後第一次開始遊戲認證器沒有啟動)、[#19](fixes.md#19-收尾後馬上開始遊戲cyder-沒有啟動認證器)。
+- 開啟認證器前，Wine 沒在執行而 Cyder 還在時，會先等 Cyder 退出（[fixes.md #19](fixes.md#19-收尾後馬上開始遊戲cyder-沒有啟動認證器)）。
 - `status --porcelain` 是 App 的狀態來源：key 定義在 `porcelain()`，與 `app/Sources/Core/EnvStatus.swift` 對應（見 [app.md](app.md#擴充-app)）。
 
 ## `setup-loopback.sh`

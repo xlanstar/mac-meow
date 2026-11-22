@@ -95,7 +95,7 @@ count_procs() {
 }
 
 cmd_watch() {
-  local pid server launcher game other launcher_seen=0 game_seen=0 ended=0 started=$SECONDS reason
+  local pid server launcher game other launcher_seen=0 game_seen=0 ended=0 lost=0 started=$SECONDS reason
   mkdir -p "$MACMEOW_SUPPORT"
   if pid="$(watcher_pid)"; then
     log "已有監看程序（PID ${pid}）"
@@ -106,7 +106,15 @@ cmd_watch() {
   server="$(wineserver_pid)"
   log "開始監看（${GAME_DIR}）"
   # Wine 結束（例如「全部關閉」）就停止；之後重新啟動的是新的 wineserver，由新的監看程序負責。
-  while [[ -n "$server" && "$(wineserver_pid)" == "$server" ]]; do
+  # 連續 END_CHECKS 次都不是原本的 wineserver 才算結束：曾有單次檢查誤判、wineserver 其實還在，
+  # 監看提早停止而沒有收尾（docs/fixes.md #19）。
+  while [[ -n "$server" ]]; do
+    if [[ "$(wineserver_pid)" != "$server" ]]; then
+      ((++lost < END_CHECKS)) || break
+      sleep "$POLL"
+      continue
+    fi
+    lost=0
     read -r launcher game other < <(count_procs)
     if ((launcher && ! launcher_seen)); then
       launcher_seen=1

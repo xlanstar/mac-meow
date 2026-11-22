@@ -200,6 +200,23 @@
 - 修補：`play.sh` 啟動後若 shared bottle 的 Wine 出現過又結束、通道沒有建立，就判定這次沒有啟動，重新開啟 `認證器.exe`（次數與判定見 `play.sh` 的 `LAUNCH_ATTEMPTS`、`wait_tunnels`）。重試時圖示已擷取完成，Cyder 不會再搶先啟動 wineserver。不修改 Cyder 的圖示快取與腳本。
 - 驗證：刪除圖示快取後執行 `play.sh`：第一次失敗、約 13 秒後偵測到並重試，第二次建立 4 條通道並開啟登入器，全程約 20 秒。
 
+## 19. 收尾後馬上「開始遊戲」，Cyder 沒有啟動認證器
+
+- 症狀：上一次的登入器關閉、只剩 HostShield 殘留時按「開始遊戲」，`play.sh` 先收尾再啟動，等 60 秒後顯示「60 秒內沒看到全部通道監聽」；從頭到尾沒有任何 Wine 程式。再按一次就正常。
+- 根因：
+  1. Cyder 0.13.2 同時只有一個主程式（primary）。後來開啟的 Cyder（包括 `open -n`）發現已有 primary 時，把要開啟的 exe 寫成 `native-instance-requests/request-*.plist` 交給 primary，自己立刻結束。
+  2. primary 在它啟動的 Wine 全部結束後約 1 秒才退出。`play.sh` 步驟 2 收尾後約 1 秒就開啟認證器，剛好落在這段時間：新的 Cyder 把認證器交給正在退出的 primary，兩個都結束、認證器沒有啟動。
+  3. 會走到「只剩 HostShield 殘留」，是因為 `session.sh` 的監看提早停止：它單次檢查看到的 wineserver 不是原本的就記「Wine 已結束」並停止，但 wineserver 其實還在，之後關閉登入器就沒有收尾。誤判的原因（檢查用的 `lsof` 沒有列出它？）未查明。
+- 證據：
+  - 失敗那次：新 Cyder 的 session 記錄只有 `open-urls received=1` 與 `outcome=terminated`（沒有 `stage=` 與 `wine-launch`），留下一個未處理的 `request-*.plist`；系統記錄中舊 primary 在請求寫入後約 20 毫秒結束（`Termination complete`）。
+  - 監看記「Wine 已結束，停止監看」之後，同一個 wineserver 的網路活動又持續約一小時半，直到 `play.sh` 收尾那一刻。
+  - 重現：結束本專案的程式、等 wineserver 一消失就 `open -n -a Cyder 認證器.exe`：`outcome=terminated`，沒有啟動。等舊 primary 退出後再開啟則正常。
+- 修補：
+  - `play.sh` 開啟認證器前，Wine 沒在執行而 Cyder 還在時，先等 Cyder 退出（見 `cmd_start` 步驟 7）。
+  - 備援：Wine 還沒出現、Cyder 就沒在執行了，也判定為沒有啟動並重試（`wait_tunnels`）。
+  - `session.sh` 的監看要連續幾次檢查都不是原本的 wineserver 才停止（見 `cmd_watch`）。
+- 驗證：照重現步驟執行 `play.sh`：等約 1 秒舊 Cyder 退出後啟動，建立 4 條通道並開啟登入器。拿掉「先等 Cyder 退出」時重現失敗，備援在 4 秒內偵測到並重試成功。
+
 ## 其他觀察
 
 - 官方 `Patcher.exe` 曾被觸發一次，把 `MapleStory.exe` 換成官方 6.282.5.0，伺服器回報「不正確的版本」。觸發者未查明，之後未再發生。

@@ -33,16 +33,29 @@ listeners() {
 }
 tunnels_up() { [[ "$(listeners | /usr/bin/wc -l | /usr/bin/tr -d ' ')" -eq ${#HOSTSHIELD_IPS[@]} ]]; }
 
-# wait_tunnels <秒數>：等 HostShield 通道建立（回傳 0）。shared bottle 的 Wine 出現過、之後連續 3 次檢查
-# 都沒有在執行，表示這次 認證器 沒有啟動（回傳 2，見 docs/fixes.md #18）；逾時回傳 1。
-# 「連續 3 次」容許 Cyder 準備 bottle 時 wineserver 短暫重啟；Wine 從未出現（例如 Cyder 還在下載 engine）只會逾時。
+# Cyder 的主程式（CyderSwift，或 exec 成 CyderSwift 前的 Cyder 腳本）在執行；不含 --sentinel-connect 等子程序。
+cyder_app_running() {
+  /bin/ps -axo args= | /usr/bin/awk '/\/Cyder\.app\/Contents\/MacOS\/Cyder(Swift)?( |$)/ && !/--sentinel-connect/ { found = 1 } END { exit !found }'
+}
+# shellcheck disable=SC2329  # 由 wait_until 呼叫
+cyder_app_gone() { ! cyder_app_running; }
+
+# wait_tunnels <秒數>：等 HostShield 通道建立（回傳 0）；逾時回傳 1。這次 認證器 沒有啟動時回傳 2：
+# - shared bottle 的 Wine 出現過、之後連續 3 次檢查都沒有在執行（docs/fixes.md #18）。「連續 3 次」容許
+#   Cyder 準備 bottle 時 wineserver 短暫重啟。
+# - Wine 還沒出現，Cyder 卻連續 3 次檢查都沒有在執行：Cyder 沒有啟動 Wine 就結束了（docs/fixes.md #19）。
+#   Cyder 還在準備（例如下載 engine）時仍在執行，只會逾時。
 wait_tunnels() {
-  local end=$((SECONDS + $1)) seen=0 gone=0
+  local end=$((SECONDS + $1)) seen=0 gone=0 idle=0
   while :; do
     tunnels_up && return 0
     if wine_running; then
       seen=1 gone=0
-    elif ((seen)) && ((++gone >= 3)); then
+    elif ((seen)); then
+      ((++gone < 3)) || return 2
+    elif cyder_app_running; then
+      idle=0
+    elif ((++idle >= 3)); then
       return 2
     fi
     ((SECONDS < end)) || return 1
@@ -189,10 +202,15 @@ cmd_start() {
   run_script quarantine.sh apply || echo "注意：無法移除遊戲資料夾的下載隔離標記"
 
   # 7. 照官方教學：從「認證器」啟動，等待 HostShield 通道
-  #    認證器 一啟動就結束、Wine 也跟著結束時，等 Wine 完全結束後重新啟動（docs/fixes.md #18：遊戲更新後
-  #    Cyder 同時擷取遊戲圖示，以不同同步機制搶先啟動 wineserver），最多 LAUNCH_ATTEMPTS 次。
+  #    認證器 沒有啟動時（見 wait_tunnels）重新啟動，最多 LAUNCH_ATTEMPTS 次。
   progress launch "啟動 認證器.exe ..."
   while :; do
+    #    前一個 Cyder 在它的 Wine 結束後約 1 秒才退出；這段時間開啟的 Cyder 會把 認證器.exe 交給這個即將退出的
+    #    Cyder 後自行結束，什麼都沒啟動（docs/fixes.md #19）。所以 Wine 沒在執行時先等 Cyder 退出，最多 10 秒；
+    #    仍在執行（例如開著 Cyder 的視窗）就照常交給它。
+    if wine_stopped && cyder_app_running; then
+      wait_until 10 cyder_app_gone || true
+    fi
     # -n：Cyder 已在執行時也另開新的實例來開啟 認證器.exe。
     /usr/bin/open -n -a "$cyder" "$GAME_DIR/認證器.exe"
     progress tunnels "等待 HostShield 通道建立（最多 60 秒）..."
@@ -210,7 +228,7 @@ cmd_start() {
     progress launch "認證器.exe 沒有啟動，重新啟動（第 ${attempt} 次）..."
   done
   if ((rc == 2)); then
-    echo "認證器.exe 啟動後立刻結束（已試 ${attempt} 次），請再按一次開始遊戲；仍然失敗請回報問題" >&2
+    echo "認證器.exe 沒有啟動（已試 ${attempt} 次），請再按一次開始遊戲；仍然失敗請回報問題" >&2
     show_status
     return 1
   fi
