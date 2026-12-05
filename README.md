@@ -83,7 +83,6 @@ App 會自動檢查新版本，有新版時貓掌選單會出現「更新到 x.y
 
 原因和暫時解法見 [docs/known-issues.md](docs/known-issues.md)。
 
-- **人多的地方很卡**：避開人多的頻道和地圖。
 - **按住 Command 再按 A／Z／X／C／V 會變成 Ctrl**：按住 Command 時不要按這五個鍵。
 - **「不正確的版本」**：把私服要求版本的 `MapleStory.exe` 放回遊戲資料夾。
 - **macOS 28 以後可能無法執行**：在本專案確認相容之前，先不要升級。
