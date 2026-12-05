@@ -8,6 +8,7 @@
   - [fixes.md #9](fixes.md#9-人多的地方很卡themida-vm--rosetta-smc未解) 的位址只適用量測時的版本，重新量測時要重新找。
 - 私服更換連線位址：更新 `scripts/lib/common.sh` 的 `HOSTSHIELD_IPS`／`GAME_ALIAS_IP`；使用者需重新執行 `setup-loopback.sh install`。
 - Cyder engine 的 CrossOver 基底改變：`patch-cyder-dlls.sh` 會拒絕套用（使用者看到的是 [known-issues.md #6](known-issues.md#6-cyder-更新後無法啟動)）。以新基底重建 DLL（[wine-patches.md](wine-patches.md)），並更新 `tools/dev/build-wine-dlls.sh` 的 `CX_VER`、`CX_SHA256`，`patch-cyder-dlls.sh` 的 `REQUIRED_BASE`，以及 `patches/SOURCES.md`、`patches/bin/SHA256SUMS`。
+- Cyder 改變直接開啟 exe 前的 engine 檢查（`cyder-common.sh` 的 `cyder_engine_is_ready_for_launch`、`Resources/engine-artifact-sha256.txt`／`engine-version.txt`、engine 的 `.cyder-engine-artifact-sha256`／`version`、圖形元件連結 `lib/dxvk`），或不再由開啟主程式自動更新 engine（[fixes.md #20](fixes.md#20-cyder-更新到-015-後認證器沒有啟動)）：更新 `common.sh` 的 `cyder_engine_current` 與 `play.sh` 步驟 2b。
 - Cyder engine 的 `winemac.so` 改變（任何 engine 更新都可能；修補不套用時的行為見 [scripts.md](scripts.md#patch-cyder-winemacsh)）：以 `otool -tV` 找出新版 `transformProcessToForeground:` 的對應指令，重新計算 `KNOWN_SHA256`、偏移與 RIP 相對位移（[fixes.md #10](fixes.md#10-dock-上有兩個楓之谷圖示隱藏登入器會讓遊戲斷線實驗性)）。
 - Repo 改名或搬移：
   - 更新 `scripts/lib/common.sh` 的 `MACMEOW_REPO`，以及 `app/Sources/Services/AppPaths.swift` 的 `repo`、`latestRelease`。

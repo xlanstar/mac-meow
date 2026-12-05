@@ -275,6 +275,23 @@ cyder_profile_id() {
 # Cyder 已建立 Windows 環境（shared bottle）且 engine 已下載。
 cyder_ready() { [[ -f "$SHARED_BOTTLE/system.reg" && -x "$WINE_BIN" ]]; }
 
+# cyder_engine_current <Cyder.app>：Cyder 直接開啟 exe 前要求的 engine 狀態都已完成（docs/fixes.md #20）：
+# - 已安裝的 engine 是這個 Cyder 內附的版本：與 cyder-common.sh 的 cyder_engine_is_ready_for_launch 相同，
+#   有 engine-artifact-sha256.txt 時比對它，否則比對 engine-version.txt；
+# - 圖形元件已連進 engine（lib/dxvk；Cyder 安裝 engine 後另外安裝，見 cyder-ensure-graphics.sh）。
+cyder_engine_current() {
+  local res="$1/Contents/Resources" want have
+  [[ -e "$CYDER_ENGINE/lib/dxvk" ]] || return 1
+  if want="$(/usr/bin/tr -d '[:space:]' <"$res/engine-artifact-sha256.txt" 2>/dev/null)" && [[ -n "$want" ]]; then
+    have="$(/usr/bin/tr -d '[:space:]' <"$CYDER_ENGINE/.cyder-engine-artifact-sha256" 2>/dev/null)" || return 1
+  else
+    want="$(/usr/bin/head -n 1 "$res/engine-version.txt" 2>/dev/null | /usr/bin/tr -d '[:space:]')" || return 0
+    [[ -n "$want" ]] || return 0 # 舊版 Cyder 沒有版本資訊：不檢查
+    have="$(/usr/bin/head -n 1 "$CYDER_ENGINE/version" 2>/dev/null | /usr/bin/tr -d '[:space:]')" || return 1
+  fi
+  [[ "$have" == "$want" ]]
+}
+
 # 認證器.exe（VB6）需要的 runtime 已安裝。
 vb6_installed() { [[ -f "$SHARED_BOTTLE/drive_c/windows/syswow64/msvbvm60.dll" ]]; }
 

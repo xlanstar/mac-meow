@@ -45,6 +45,7 @@ func testEnvStatus() {
     expectEqual(EnvStatus(porcelain: ["graphic_backends": "vulkan dxmt"]).availableGraphicsBackends, [.dxmt])
 
     // play.sh 的 progress id → 清單項目
+    expectEqual(Step(progressID: "engine"), .prefix)
     expectEqual(Step(progressID: "patch"), .patch)
     expectEqual(Step(progressID: "vb6"), .vb6)
     expectEqual(Step(progressID: "launch"), .tunnels)

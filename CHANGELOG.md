@@ -5,6 +5,8 @@ List each change under `## Unreleased` as it lands.
 
 ## Unreleased
 
+- 修正 Cyder 更新到 0.15 後無法開始遊戲：會先開啟 Cyder 更新 Windows 引擎，完成後再啟動
+
 ## 0.7.0 — 2026-11-23
 
 - 修正關閉登入器後馬上按「開始遊戲」，認證器沒有啟動、等 60 秒後顯示「沒看到全部通道監聽」；以及遊戲關閉後偶爾沒有自動關閉登入器與背景程式

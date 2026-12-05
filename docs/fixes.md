@@ -217,6 +217,20 @@
   - `session.sh` 的監看要連續幾次檢查都不是原本的 wineserver 才停止（見 `cmd_watch`）。
 - 驗證：照重現步驟執行 `play.sh`：等約 1 秒舊 Cyder 退出後啟動，建立 4 條通道並開啟登入器。拿掉「先等 Cyder 退出」時重現失敗，備援在 4 秒內偵測到並重試成功。
 
+## 20. Cyder 更新到 0.15 後，認證器沒有啟動
+
+- 症狀：Cyder 從 0.13.2 自動更新到 0.15.0 後按「開始遊戲」，重試 3 次後顯示認證器沒有啟動；過程中沒有任何 Wine 程式。
+- 根因：
+  1. Cyder 0.15.0 直接開啟 exe 時先檢查環境：已安裝的 engine 不是 App 內附的版本（`needsEngine=true`），或 engine 的圖形元件連結 `lib/dxvk`、`lib/dxmt` 不存在（`graphics=false`，連帶 `needsBootstrap=true`）時，不安裝也不啟動，直接結束（`cyder_launcher.sh --launch-exe` 的訊息是「open Cyder.app to finish setup」）。
+  2. 只有開啟 Cyder 主程式（不帶 exe）時才會依序自動安裝 engine（`CX26.3.0-W11-Cyder012` → `Cyder014`）、安裝圖形元件（把 `lib/dxvk`、`lib/dxmt` 連到 `~/.cyder/runtime/graphics/current-*`），並更新 Windows 環境。
+  3. 安裝圖形元件前，Cyder 以 `CyderSwift --graphics-runtime-state` 確認沒有 Windows 程式正在使用 engine：它會列出同一使用者的所有程序，只要有一個程序的執行檔已被刪除，而 Cyder 又無法證明它與 engine 無關（例如執行中被 Homebrew 升級掉的 daemon），結果就是「無法判斷」。這時圖形元件安裝延後（`CYD-GFX-001`），exe 仍然無法啟動。使用者看到的狀況見 [known-issues.md #8](known-issues.md#8-cyder-更新後顯示圖形元件準備已暫停遊戲無法啟動)。
+- 證據：
+  - 更新前每次啟動的 Cyder session 記錄都是 `needsEngine=true`，約 0.2 秒後 `outcome=terminated`。開啟 Cyder 主程式後，engine 自動升級；但圖形元件安裝失敗（`{"status":"deferred","reason":"process_inventory_unknown"}`），之後的啟動變成 `needsEngine=false needsBootstrap=true graphics=false`，同樣直接結束。
+  - `CyderSwift --graphics-runtime-state` 連 bottle、wineserver 都給不存在的路徑時也回傳 75（無法判斷）。同一使用者下 `proc_pidpath` 失敗（`ENOENT`）的程序只有一個：執行中被 Homebrew 升級、舊執行檔已刪除的服務 daemon。重新啟動該服務後回傳 `cyder-graphics-v1 idle`；再開啟 Cyder，圖形元件安裝成功並更新 Windows 環境，認證器正常啟動。
+  - Cyder 0.15 設定視窗的「完整性診斷」會把 engine 的 `bin/wineserver` 與三個修補 DLL 列為「內容不符」，那就是本專案的修補（[#2](#2-4-個-hostshield-互搶-port-後全部退出)、[#6](#6-遊戲啟動約-2-秒後凍結recv-無限遞迴)、[#7](#7-進入遊戲世界-1-fpsrsaenhdll-反覆載入)、[#16](#16-打怪撿道具時的音效卡頓mp3-解碼器每次重建-dither-表)）。這個診斷只記錄差異，不修復也不阻擋啟動（`cyder-component-check.sh`）。圖形元件與 Windows 環境更新完成前，dxvk、dxmt、prefix 也會被列為不符或無法確認，更新後就符合清單。
+- 修補：`play.sh` 步驟 2b 發現 engine 不是 Cyder 內附的版本，或圖形元件還沒連進 engine（`common.sh` 的 `cyder_engine_current`）時，先開啟 Cyder 主程式，等它完成 engine、圖形元件與 Windows 環境的更新，再套用修補。新 engine 會取代整個資料夾，修補要在更新後重新套用。圖形元件被其他程序卡住的問題只能在 Cyder 端解決，等候逾時後會請使用者查看 Cyder 的錯誤訊息。
+- 驗證：手動開啟 Cyder 主程式完成更新（與步驟 2b 做的事相同）後，`play.sh` 在新 engine 重新套用修補，建立 4 條通道並開啟登入器。步驟 2b 本身（從偵測到舊 engine 到等待完成）還沒有完整跑過一次。
+
 ## 其他觀察
 
 - 官方 `Patcher.exe` 曾被觸發一次，把 `MapleStory.exe` 換成官方 6.282.5.0，伺服器回報「不正確的版本」。觸發者未查明，之後未再發生。

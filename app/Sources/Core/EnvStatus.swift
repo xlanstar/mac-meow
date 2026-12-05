@@ -85,6 +85,7 @@ enum Step: String, CaseIterable, Identifiable {
     /// play.sh 的 `progress <id>` → 清單項目；沒有對應項目時為 nil。
     init?(progressID id: String) {
         switch id {
+        case "engine": self = .prefix
         case "patch": self = .patch
         case "vb6": self = .vb6
         case "launch", "tunnels": self = .tunnels

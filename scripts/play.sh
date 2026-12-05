@@ -13,7 +13,8 @@ set -euo pipefail
 # shellcheck source=lib/common.sh
 source "$(cd "$(dirname "$0")" && pwd)/lib/common.sh"
 
-LAUNCH_ATTEMPTS=3 # 認證器 沒有啟動時最多啟動幾次（cmd_start 步驟 7）
+LAUNCH_ATTEMPTS=3         # 認證器 沒有啟動時最多啟動幾次（cmd_start 步驟 7）
+ENGINE_UPDATE_TIMEOUT=180 # 等 Cyder 更新 engine、圖形元件與 Windows 環境的秒數（cmd_start 步驟 2b）
 
 SHIELD_RE="^($(
   IFS='|'
@@ -39,6 +40,10 @@ cyder_app_running() {
 }
 # shellcheck disable=SC2329  # 由 wait_until 呼叫
 cyder_app_gone() { ! cyder_app_running; }
+
+# engine_settled <Cyder.app>：engine 已是 Cyder 內附的版本，而且 Cyder 的後續準備（圖形元件、Windows 環境更新）已結束。
+# shellcheck disable=SC2329  # 由 wait_until 呼叫
+engine_settled() { cyder_engine_current "$1" && ! engine_running; }
 
 # wait_tunnels <秒數>：等 HostShield 通道建立（回傳 0）；逾時回傳 1。這次 認證器 沒有啟動時回傳 2：
 # - shared bottle 的 Wine 出現過、之後連續 3 次檢查都沒有在執行（docs/fixes.md #18）。「連續 3 次」容許
@@ -153,6 +158,18 @@ cmd_start() {
   if proc_running 認證器.exe HostShield.exe; then
     progress cleanup "關閉前一次殘留的 認證器／HostShield ..."
     run_script session.sh close
+  fi
+
+  # 2b. Cyder 更新後 engine 還是舊版：Cyder 0.15 起直接開啟 exe 不會更新 engine，只會結束（docs/fixes.md #20）；
+  #     開啟 Cyder 主程式才會自動安裝 engine、圖形元件並更新 Windows 環境。新 engine 會取代整個資料夾
+  #     （連同修補），所以在步驟 3 之前。Cyder 安裝完 engine 才開始其他準備，因此條件成立後再確認一次。
+  if ! cyder_engine_current "$cyder"; then
+    require_wine_stopped "更新 Cyder 的 Windows 引擎"
+    progress engine "更新 Cyder 的 Windows 引擎（約 1 分鐘）..."
+    /usr/bin/open -a "$cyder"
+    wait_until "$ENGINE_UPDATE_TIMEOUT" engine_settled "$cyder" && sleep 5 \
+      && wait_until "$ENGINE_UPDATE_TIMEOUT" engine_settled "$cyder" \
+      || die "Cyder 的 Windows 引擎沒有更新完成。請查看 Cyder 視窗的錯誤訊息，處理後再按一次開始遊戲（常見原因見「已知問題」第 8 項）"
   fi
 
   # 3. Cyder engine 修補（Wine 執行中會拒絕套用）

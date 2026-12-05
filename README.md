@@ -19,7 +19,7 @@
 ## 系統需求
 
 - Apple Silicon Mac，macOS 13 以上；需安裝 Rosetta 2（第一次執行 x86 程式時系統會提示）
-- [Cyder](https://github.com/dspp779/CyderBits/releases)（已在 0.13.2、engine `CX26.3.0-W11-Cyder012` 測試）
+- [Cyder](https://github.com/dspp779/CyderBits/releases)（已在 0.15.0、engine `CX26.3.0-W11-Cyder014` 測試）
 - 楓之谷遊戲資料夾：依 [官方文件](https://meowms.net/guide.php) 準備（已在遊戲版本 v283.2 測試）
 
 ## 安裝
@@ -89,6 +89,7 @@ App 會自動檢查新版本，有新版時貓掌選單會出現「更新到 x.y
 - **macOS 28 以後可能無法執行**：在本專案確認相容之前，先不要升級。
 - **出現「Intel 架構的 App 未來將無法執行」通知**：macOS 27（含）以前不影響遊戲，直接關閉即可。
 - **Cyder 更新後無法啟動**：請回報 issue，或等待本專案更新。
+- **Cyder 更新後顯示「圖形元件準備已暫停」**：重新開機後再開始遊戲。
 - **貓貓谷遊戲準備助手在 Cyder 打不開**：改用 CrossOver 開啟，遊戲資料夾從 `Y:` 磁碟選。
 
 ## 回報問題
