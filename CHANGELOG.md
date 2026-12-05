@@ -5,6 +5,8 @@ List each change under `## Unreleased` as it lands.
 
 ## Unreleased
 
+## 0.8.0 — 2026-12-06
+
 - 修正 Cyder 更新到 0.15 後無法開始遊戲：會先開啟 Cyder 更新 Windows 引擎，完成後再啟動
 
 ## 0.7.0 — 2026-11-23
