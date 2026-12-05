@@ -79,7 +79,7 @@ wanted_value() {
 is_ours() { [[ "|$1|" == *"|$2|"* ]]; }
 
 setting_exists() { plist_value "$CYDER_SETTINGS" "$1" >/dev/null; }
-setting_is_dict() { /usr/bin/plutil -extract "$1" json -o - "$CYDER_SETTINGS" 2>/dev/null | /usr/bin/grep -q '^{'; }
+setting_is_dict() { [[ "$(/usr/bin/plutil -extract "$1" json -o - "$CYDER_SETTINGS" 2>/dev/null)" == "{"* ]]; }
 
 # ensure_parent_dicts <keypath>：建立 keypath 上層不存在的字典（perProfile.<id>.environment）。
 ensure_parent_dicts() {

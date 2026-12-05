@@ -25,7 +25,7 @@ watcher_pid() {
   local pid
   pid="$(cat "$PID_FILE" 2>/dev/null || true)"
   [[ "$pid" =~ ^[0-9]+$ ]] || return 1
-  /bin/ps -p "$pid" -o args= 2>/dev/null | /usr/bin/grep -q 'session\.sh watch' || return 1
+  [[ "$(/bin/ps -p "$pid" -o args= 2>/dev/null)" == *"session.sh watch"* ]] || return 1
   echo "$pid"
 }
 
