@@ -5,6 +5,8 @@ List each change under `## Unreleased` as it lands.
 
 ## Unreleased
 
+- 修正 Cyder 0.15 下按「開始遊戲」時，Cyder 顯示「啟動前準備未完成」（CYD-WIN-001）而無法啟動
+
 ## 0.8.0 — 2026-12-06
 
 - 修正 Cyder 更新到 0.15 後無法開始遊戲：會先開啟 Cyder 更新 Windows 引擎，完成後再啟動

@@ -22,6 +22,7 @@
   - 可用條件（`cyder_d3dmetal_launch_allowed`、`cyder_dxmt_launch_allowed`、`cyder_dxvk_launch_allowed`、`cyder_preferred_gptk_root`、`cyder_gptk_root_is_valid`）或 `settings.json` 的 `graphicsBackend`／`graphicsHud`／`dxvkFrameRate` 值：同步 `common.sh` 的 `graphic_backend_available`、`gptk_complete` 與 `cyder-settings.sh`。
   - profile id 算法（`cyder-profile.sh` 的 `cyder_profile_id_for_path`）、`perProfile.<id>.environment` 格式或允許的環境變數（`cyder_game_environment_key_is_allowed`）：同步 `common.sh` 的 `cyder_profile_id` 與 `cyder-settings.sh`。
   - GPTK 改掉 `D3DM_MAX_FPS` 時，D3DMetal 的 FPS 上限會失效。
+- Cyder 的捲動設定可以正確處理非 ASCII 檔名（`CyderSwift --scrolling … 認證器.exe` 不再啟動 wineserver），或啟動前準備不再因 wineserver 結束時的觀察失敗而中止（[fixes.md #21](fixes.md#21-cyder-015-下開始遊戲cyder-顯示啟動前準備未完成)）：可移除 `cyder-settings.sh` 的 `scrolling` 設定。
 - Cyder 的圖示擷取（`cyder-extract-exe-icon.sh`）開始帶上同步機制，或不再與啟動同時進行：`play.sh` 的重試（[fixes.md #18](fixes.md#18-遊戲更新後第一次開始遊戲認證器沒有啟動)）就不再需要；確認後可移除 `wait_tunnels` 的失敗判定與 `LAUNCH_ATTEMPTS`。
 - Cyder 的多實例協調改變（primary 在 Wine 結束後退出、後開的 Cyder 交給 primary；[fixes.md #19](fixes.md#19-收尾後馬上開始遊戲cyder-沒有啟動認證器)）或主程式的命令列改變：更新 `play.sh` 的 `cyder_app_running` 與步驟 7 的等待。
 - 卡頓分析（`just stack hitch`，見 [debugging.md](debugging.md#卡頓fps-drop)）依賴的外部格式：

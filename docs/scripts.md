@@ -51,7 +51,7 @@ engine 執行檔位元組修補的共用流程（`patch-cyder-loopback.sh`、`pa
 
 ## `cyder-settings.sh`
 
-寫入 Cyder 的 `settings.json`：全域設定與 `認證器.exe` 的 `perProfile.<id>.environment.D3DM_MAX_FPS`（key 與原因見腳本開頭，各設定的作用見 [settings.md](settings.md#變數)）。
+寫入 Cyder 的 `settings.json`：全域設定與 `認證器.exe` 的 `perProfile.<id>.environment.D3DM_MAX_FPS`、`perProfile.<id>.scrolling`（key 與原因見腳本開頭，各設定的作用見 [settings.md](settings.md#變數)）。
 
 - `restore` 不讀取設定，使用者事後改過的值保留（判斷規則見腳本開頭與 `SPEC`）。
 

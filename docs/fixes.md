@@ -232,6 +232,21 @@
 - 修補：`play.sh` 步驟 2b 發現 engine 不是 Cyder 內附的版本，或圖形元件還沒連進 engine（`common.sh` 的 `cyder_engine_current`）時，先開啟 Cyder 主程式，等它完成 engine、圖形元件與 Windows 環境的更新，再套用修補。新 engine 會取代整個資料夾，修補要在更新後重新套用。圖形元件被其他程序卡住的問題只能在 Cyder 端解決，等候逾時後會請使用者查看 Cyder 的錯誤訊息。
 - 驗證：手動開啟 Cyder 主程式完成更新（與步驟 2b 做的事相同）後，`play.sh` 在新 engine 重新套用修補，建立 4 條通道並開啟登入器。步驟 2b 本身（從偵測到舊 engine 到等待完成）還沒有完整跑過一次。
 
+## 21. Cyder 0.15 下「開始遊戲」，Cyder 顯示「啟動前準備未完成」
+
+- 症狀：Cyder 0.15.0 下按「開始遊戲」，Cyder 跳出錯誤視窗 `CYD-WIN-001`「啟動前準備未完成；尚未啟動 Windows 程式」，重試 3 次都一樣。
+- 根因：
+  1. Cyder 0.15 新增捲動設定（`settings.json` 的 `scrolling`；全域的 `unmanaged` 也視為預設的 `traditional`）。每次啟動 exe 前，它會以 `CyderSwift --scrolling` 把該 exe 的 `AppDefaults\<exe>\Mac Driver` 的 `UsePreciseScrolling` 設成對應值。
+  2. 這個 helper 會直接讀寫 `user.reg`，但碰到非 ASCII 的檔名（例如 `認證器.exe`）時找不到既有的 key：`user.reg` 裡存的是跳脫後的 `\x8a8d\x8b49\x5668.exe`。於是它每次都改經 `reg.exe` 寫入，因而啟動一個 wineserver（約 2 秒，之後再停留約 3 秒才結束）。
+  3. 啟動前準備開始時 bottle 是空的（沒有 Wine 在執行），準備期間卻出現了 wineserver。Cyder 因此以 `CyderSwift --environment-state` 每 0.2 秒觀察，等它結束（`cyder-common.sh` 的 `cyder_launch_preparation_drain`）。wineserver 結束的那一刻，觀察結果會短暫地既不是 `alive` 也不是 `empty`，Cyder 就把它當成失敗，以 75 中止。
+- 證據：
+  - 失敗的啟動，準備階段都是約 7.3 秒後 `status=75`，每次 `cyder-wineserver-diag.log` 都多一組 wineserver 的 start／atexit；之前成功的啟動，準備階段約 1.7 秒。
+  - 直接執行 `CyderSwift --scrolling traditional <bottle> <wine> 認證器.exe` 需 2.2 秒，並啟動一個 wineserver。換成 `PathOfExile.exe` 只要 13 毫秒，不啟動 wineserver。
+  - 在 helper 啟動的 wineserver 結束前後每 0.2 秒觀察：`alive` 約 4.5 秒，結束那一刻出現一次沒有輸出的結果，之後才是 `empty`。
+  - 同時期另有 5 個 CrossOver 殘留的孤兒 `winedevice.exe`（沒有 wineserver），會讓 `--environment-state`、`--graphics-runtime-state` 回報使用中；結束它們後兩者回到 `empty`／`idle`，但啟動照樣失敗，所以不是這次的原因。
+- 修補：`cyder-settings.sh` 把 `認證器.exe` 的 `perProfile.<id>.scrolling` 設為 `unmanaged`。Cyder 不會改這個 exe 的捲動設定（bottle 內有其他 exe 的捲動備份時，改走只讀寫 `user.reg` 的還原路徑，約 10 毫秒），就不會啟動 wineserver。這只影響隱藏的 `認證器.exe` 自己的捲動設定，登入器與遊戲不受影響。
+- 驗證：套用後 `play.sh` 建立 4 條通道並開啟登入器；`CyderSwift --scrolling restore … 認證器.exe` 不啟動 wineserver。這次驗證時 bottle 內已有其他 Wine 程式在執行（準備階段走「已在執行」的路徑）；在完全沒有 Wine 執行的狀態下完整啟動一次，還沒驗證。
+
 ## 其他觀察
 
 - 官方 `Patcher.exe` 曾被觸發一次，把 `MapleStory.exe` 換成官方 6.282.5.0，伺服器回報「不正確的版本」。觸發者未查明，之後未再發生。
