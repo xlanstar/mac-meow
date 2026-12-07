@@ -5,6 +5,8 @@ List each change under `## Unreleased` as it lands.
 
 ## Unreleased
 
+## 0.8.1 — 2026-12-08
+
 - 修正 Cyder 0.15 下按「開始遊戲」時，Cyder 顯示「啟動前準備未完成」（CYD-WIN-001）而無法啟動
 
 ## 0.8.0 — 2026-12-06
